@@ -14,3 +14,43 @@ The output file will attempt to write the file to the following directories:
 
 ## /user
 BloodHound requires resolving users and computers to SIDs. Due to impersonation techniques such as Cobalt Strike's `make_token` and `kerberos_ticket_use`, LACheck may not be able to accurately determine the user context for a collection. The `/user` arguement is required to supply LACheck with the userprincipalname (format = `samaccountname@domain.tld`) of the context it is ran under in order to accurately correlate the collection information.
+
+# Correlation
+
+## AdminTo
+The `/user` flag specifies the current user that enumeration is running under.
+
+Due to impersonation methods such as Cobalt Strike's `make_token` and `kerberos_ticket_use`, it is difficult to accurately determine the current user's context and it must be explicitly specified.
+
+BloodHound correlates objects by their SID; LDAP is queried based upon the provided `userprincipalname` from the `/user` flag to return the SID for the account.
+
+### Note
+Currently, accounts built-in Administrators and Managed Service Accounts that do not have `userprincipalname` attributes are unable to accurately query for their SID and are not supported for accurate AdminTo relationships in BloodHound.
+
+## Sessions
+
+Users are returned from LDAP for all parent/child domains of the current Active Directory forest and stored in a dictionary of `userprincipalname:SID` key value pairs.
+
+`userprincipalname` format = `samaccountname@fqdn.com`
+
+For accounts such as built-in Administrators and Managed Service Accounts that do not have `userprincipalname` attributes, the following conversion is done to construct their key:
+- `samaccountname` is used for the username
+- The domain name is extracted from the `DC` fields of the user's `DistinguishedName`
+  - i.e.: `CN=Administrator,CN=Users,DC=dev,DC=contoso,DC=com`
+  - fqdn = `dev.contoso.com`
+
+Every user from enumerated sessions is then searched for against the key value pairs of domain accounts.
+
+Partial matches are searched for to account for instances where partial domain names or NETBIOS names are returned as the 'domain' of an enumerated session:
+
+Example:
+```
+enumeration info:
+[session] WEB01 - dev\devadmin
+
+LDAP userprincipalname:
+devadmin@dev.contoso.com
+
+correlation search:
+devadmin@dev*
+```
