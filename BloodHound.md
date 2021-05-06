@@ -41,16 +41,16 @@ For accounts such as built-in Administrators and Managed Service Accounts that d
 
 Every user from enumerated sessions is then searched for against the key value pairs of domain accounts.
 
-Partial matches are searched for to account for instances where partial domain names or NETBIOS names are returned as the 'domain' of an enumerated session:
+Session enumeration often return NETBIOS names rather than FQDNs which are necessary for userprincipalname format.
+
+In order to resolve this mismatch, LDAP is queried prior to session enumeration to gather a list of `NETBIOS:FQDN` key value pairs for the current forest.
 
 Example:
-```
-enumeration info:
-[session] WEB01 - dev\devadmin
+1. enumerated session info:
+    - `[session] WEB01 - dev\devadmin`
 
-LDAP userprincipalname:
-devadmin@dev.contoso.com
+2. resolve NETBIOS to FQDN
+    - `dev -> dev.contoso.com`
 
-correlation search:
-devadmin@dev*
-```
+3. reconstruct userprincipalname to correlate SID
+    - `devadmin@dev.contoso.com`
