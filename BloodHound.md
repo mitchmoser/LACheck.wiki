@@ -43,14 +43,6 @@ Every user from enumerated sessions is then searched for against the key value p
 
 Session enumeration often return NETBIOS names rather than FQDNs which are necessary for userprincipalname format.
 
-In order to resolve this mismatch, LDAP is queried prior to session enumeration to gather a list of `NETBIOS:FQDN` key value pairs for the current forest.
+In order to resolve this mismatch, any userprincipalname formats are converted to NETBIOS username format using [Active Directory Service Interfaces ADS_NAME_TYPE_ENUM](https://docs.microsoft.com/en-us/windows/win32/api/iads/ne-iads-ads_name_type_enum).
 
-Example:
-1. enumerated session info:
-    - `[session] WEB01 - dev\devadmin`
-
-2. resolve NETBIOS to FQDN
-    - `dev -> dev.contoso.com`
-
-3. reconstruct userprincipalname to correlate SID
-    - `devadmin@dev.contoso.com`
+All enabled users pulled from LDAP in order to correlate their SIDs for BloodHound-compatible output are stored in a dictionary of key:value pairs consisting of their NETBIOS username and their SID.
